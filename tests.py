@@ -10,12 +10,12 @@ def test():
     result = run_python_file("calculator", "main.py", ["3 + 5"])
     #print("Result for 'pkg' directory:")
     print(result)
-    print("")
+    print("**")
 
     result = run_python_file("calculator", "tests.py")
     #print("Result for '/bin' directory:")
     print(result)
-    print("")
+    print("**")
 
     result = run_python_file("calculator", "../main.py")
     #print("Result for '/bin' directory:")

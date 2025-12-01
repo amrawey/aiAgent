@@ -3,42 +3,38 @@ import sys
 import subprocess
 from google.genai import types
 
-def run_python_file(working_directory, file_path, args=[]):
-    
-
-    working_dir_abs = os.path.abspath(working_directory)
-    target_file_abs = os.path.abspath(os.path.join(working_directory, file_path))
-
-    if not target_file_abs.startswith(working_dir_abs):
+def run_python_file(working_directory, file_path, args=None):
+    abs_working_dir = os.path.abspath(working_directory)
+    abs_file_path = os.path.abspath(os.path.join(working_directory, file_path))
+    if not abs_file_path.startswith(abs_working_dir):
         return f'Error: Cannot execute "{file_path}" as it is outside the permitted working directory'
-    
-    if not os.path.isfile(target_file_abs):
+    if not os.path.exists(abs_file_path):
         return f'Error: File "{file_path}" not found.'
-    
-    if not target_file_abs.endswith('.py'):
+    if not file_path.endswith(".py"):
         return f'Error: "{file_path}" is not a Python file.'
-
     try:
+        commands = ["python", abs_file_path]
+        if args:
+            commands.extend(args)
         result = subprocess.run(
-            [sys.executable, target_file_abs] + args,
+            commands,
             capture_output=True,
             text=True,
-            cwd=working_dir_abs,
-            timeout=30
+            timeout=30,
+            cwd=abs_working_dir,
         )
-        output = result.stdout
-        error = result.stderr
+        output = []
+        if result.stdout:
+            output.append(f"STDOUT:\n{result.stdout}")
+        if result.stderr:
+            output.append(f"STDERR:\n{result.stderr}")
+
         if result.returncode != 0:
-            return f'Error: Process exited with code {error}'
-        if output == "":
-            return "No output produced."
-    except subprocess.TimeoutExpired:
-        return f'Error: Running "{file_path}" timed out'
+            output.append(f"Process exited with code {result.returncode}")
+
+        return "\n".join(output) if output else "No output produced."
     except Exception as e:
         return f"Error: executing Python file: {e}"
-    
-    prefixed_output = f'STDOUT:\n{output}\nSTDERR:\n{error}'
-    return prefixed_output
 
 schema_run_python_file = types.FunctionDeclaration(
     name="run_python_file",
